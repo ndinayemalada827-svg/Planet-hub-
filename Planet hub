@@ -1,0 +1,154 @@
+-- // LOG START //
+print("PLANET HUB V1: BY TIDY5741 - OFFICIAL RELEASE")
+
+-- // SERVICES //
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local lp = Players.LocalPlayer
+
+-- // THEME //
+local THEME = {
+    BG = Color3.fromRGB(15, 15, 25),
+    BLUE = Color3.fromRGB(0, 180, 255),
+    GOLD = Color3.fromRGB(255, 170, 0),
+    BTN = Color3.fromRGB(25, 25, 35),
+    TXT = Color3.fromRGB(255, 255, 255),
+}
+
+-- // CORE STARTUP //
+local function BuildHub()
+    local pgui = lp:FindFirstChild("PlayerGui") or lp:WaitForChild("PlayerGui", 10)
+    if not pgui then return end
+    if pgui:FindFirstChild("PlanetV1") then pgui.PlanetV1:Destroy() end
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "PlanetV1"; sg.ResetOnSpawn = false; sg.Parent = pgui
+
+    -- // 1. FLOATING STATS BAR //
+    local statsFrame = Instance.new("Frame")
+    statsFrame.Size = UDim2.new(0, 260, 0, 45); statsFrame.Position = UDim2.new(0.5, -130, 0, 15)
+    statsFrame.BackgroundColor3 = THEME.BG; statsFrame.Parent = sg
+    Instance.new("UICorner", statsFrame)
+    Instance.new("UIStroke", statsFrame).Color = THEME.BLUE
+
+    local statsText = Instance.new("TextLabel")
+    statsText.Size = UDim2.new(1, 0, 1, 0); statsText.BackgroundTransparency = 1; statsText.TextColor3 = THEME.TXT
+    statsText.Font = Enum.Font.Code; statsText.TextSize = 12; statsText.RichText = true; statsText.Parent = statsFrame
+
+    -- // 2. MAIN MENU WINDOW //
+    local main = Instance.new("Frame")
+    main.Size = UDim2.new(0, 300, 0, 420); main.Position = UDim2.new(0.5, -150, 0.5, -210)
+    main.BackgroundColor3 = THEME.BG; main.Visible = false; main.Active = true; main.Draggable = true; main.Parent = sg
+    Instance.new("UICorner", main)
+    Instance.new("UIStroke", main).Color = THEME.BLUE
+
+    -- HEADER
+    local header = Instance.new("Frame")
+    header.Size = UDim2.new(1, 0, 0, 110); header.BackgroundTransparency = 1; header.Parent = main
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 40); title.Position = UDim2.new(0, 0, 0, 5)
+    title.BackgroundTransparency = 1; title.RichText = true; title.Text = '<font color="#00B4FF">PLANET</font> <font color="#FFAA00">HUB</font>'
+    title.Font = Enum.Font.GothamBlack; title.TextSize = 25; title.Parent = header
+
+    local author = Instance.new("TextLabel")
+    author.Size = UDim2.new(1, 0, 0, 20); author.Position = UDim2.new(0, 0, 0, 40)
+    author.BackgroundTransparency = 1; author.Text = "by tidy5741"; author.TextColor3 = Color3.fromRGB(150, 150, 150)
+    author.Font = Enum.Font.GothamSemibold; author.TextSize = 14; author.Parent = header
+
+    local discordLink = Instance.new("TextLabel")
+    discordLink.Size = UDim2.new(1, 0, 0, 20); discordLink.Position = UDim2.new(0, 0, 0, 60)
+    discordLink.BackgroundTransparency = 1; discordLink.Text = "discord.gg/EQ3nZ8PCM9"; discordLink.TextColor3 = THEME.BLUE
+    discordLink.Font = Enum.Font.Code; discordLink.TextSize = 13; discordLink.Parent = header
+
+    local copyBtn = Instance.new("TextButton")
+    copyBtn.Size = UDim2.new(0, 140, 0, 25); copyBtn.Position = UDim2.new(0.5, -70, 0, 85)
+    copyBtn.BackgroundColor3 = THEME.BTN; copyBtn.Text = "COPY LINK"; copyBtn.TextColor3 = THEME.GOLD
+    copyBtn.Font = Enum.Font.GothamBold; copyBtn.TextSize = 11; copyBtn.Parent = header
+    Instance.new("UICorner", copyBtn)
+    
+    copyBtn.MouseButton1Click:Connect(function() 
+        setclipboard("https://discord.gg/EQ3nZ8PCM9")
+        copyBtn.Text = "COPIED!"
+        task.wait(1.5)
+        copyBtn.Text = "COPY LINK"
+    end)
+
+    -- Scrolling List
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -20, 1, -130); scroll.Position = UDim2.new(0, 10, 0, 120)
+    scroll.BackgroundTransparency = 1; scroll.ScrollBarThickness = 2; scroll.Parent = main
+    local list = Instance.new("UIListLayout", scroll); list.Padding = UDim.new(0, 7); list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() scroll.CanvasSize = UDim2.new(0,0,0, list.AbsoluteContentSize.Y + 10) end)
+
+    -- // FEATURE ENGINE //
+    local State = { Speed = false, Jump = false, ESP = false, AntiKB = false, Float = false }
+    local SpeedPart = Instance.new("Part")
+    SpeedPart.Name = "PlanetEngine"; SpeedPart.Transparency = 1; SpeedPart.Anchored = true; SpeedPart.CanCollide = false; SpeedPart.Parent = workspace
+
+    local function createBtn(name, key, callback)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, -5, 0, 40); b.BackgroundColor3 = THEME.BTN; b.Text = name .. ": OFF"
+        b.TextColor3 = THEME.TXT; b.Font = Enum.Font.GothamBold; b.Parent = scroll
+        Instance.new("UICorner", b)
+        
+        b.MouseButton1Click:Connect(function()
+            State[key] = not State[key]
+            b.Text = name .. (State[key] and ": ON" or ": OFF")
+            b.BackgroundColor3 = State[key] and THEME.BLUE or THEME.BTN
+            b.TextColor3 = State[key] and Color3.new(0,0,0) or THEME.TXT
+            if callback then callback(State[key]) end
+        end)
+    end
+
+    -- // UPDATE LOOP //
+    RunService.Heartbeat:Connect(function()
+        pcall(function()
+            local fps = math.floor(1/RunService.RenderStepped:Wait())
+            local ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
+            statsText.Text = string.format('<b>Planet Hub v1</b>    <font color="#00B4FF">FPS: %d</font>\n<font color="#808080">by tidy5741</font>    <font color="#FFAA00">PING: %dms</font>', fps, ping)
+            
+            if State.Speed and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") then 
+                SpeedPart.CFrame = lp.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,3.2) 
+            else 
+                SpeedPart.CFrame = CFrame.new(0,-1000,0) 
+            end
+
+            if lp.Character and lp.Character:FindFirstChild("Humanoid") then
+                if State.Jump then lp.Character.Humanoid.JumpPower = 100 end
+                if State.AntiKB and lp.Character.HumanoidRootPart.Velocity.Magnitude > 35 then lp.Character.HumanoidRootPart.Velocity = Vector3.new(0,0,0) end
+                if State.Float then lp.Character.HumanoidRootPart.Velocity = Vector3.new(lp.Character.HumanoidRootPart.Velocity.X, 0, lp.Character.HumanoidRootPart.Velocity.Z) end
+            end
+        end)
+    end)
+
+    -- Features
+    createBtn("Alignment Speed", "Speed")
+    createBtn("Low Gravity", "Gravity", function(v) workspace.Gravity = v and 50 or 196.2 end)
+    createBtn("High Jump", "Jump")
+    createBtn("No Knockback", "AntiKB")
+    createBtn("Base ESP", "ESP", function(v)
+        for _, plt in pairs(workspace:GetDescendants()) do
+            if plt.Name == "Plots" then
+                for _, b in pairs(plt:GetChildren()) do
+                    if v then
+                        local h = Instance.new("Highlight", b); h.Name = "PlanetESP"; h.FillColor = THEME.BLUE
+                    elseif b:FindFirstChild("PlanetESP") then
+                        b.PlanetESP:Destroy()
+                    end
+                end
+            end
+        end
+    end)
+    createBtn("Float", "Float")
+    createBtn("Ghost Mode", "Ghost")
+
+    -- Toggle
+    local tBtn = Instance.new("TextButton")
+    tBtn.Size = UDim2.new(0, 45, 0, 45); tBtn.Position = UDim2.new(0, 10, 0.5, 0); tBtn.Text = "P"
+    tBtn.BackgroundColor3 = THEME.BG; tBtn.TextColor3 = THEME.BLUE; tBtn.Parent = sg
+    Instance.new("UICorner", tBtn).CornerRadius = UDim.new(0.5,0); Instance.new("UIStroke", tBtn).Color = THEME.BLUE
+    tBtn.MouseButton1Click:Connect(function() main.Visible = not main.Visible end)
+end
+
+task.spawn(BuildHub)
